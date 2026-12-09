@@ -14,7 +14,7 @@ RUN useradd --create-home --uid 1000 app && install -d -o app -g app /data
 COPY --from=build /opt/venv /opt/venv
 WORKDIR /app
 COPY alembic.ini ./
-COPY migrations ./migrations
+COPY orders/migrations ./orders/migrations
 WORKDIR /data
 ENV ORDERS_DATABASE_URL=sqlite:////data/orders.db
 USER app

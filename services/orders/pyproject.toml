@@ -26,3 +26,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["orders"]
+
+[project.scripts]
+orders-migrate = "orders.migrate:main"
+
+[tool.setuptools.package-data]
+orders = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
