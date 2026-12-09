@@ -40,7 +40,6 @@ variable "db_user" {
 variable "db_password" {
   description = "Пароль базы данных (учебный, только для стенда)"
   type        = string
-  default     = "praktikum"
   sensitive   = true
 }
 
