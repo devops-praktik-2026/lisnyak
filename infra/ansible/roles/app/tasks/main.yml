@@ -6,7 +6,20 @@
     owner: deploy
     group: deploy
     mode: "0644"
-  register: orders_wheel
+  register: local_wheel
+  when: not (use_release | bool)
+
+- name: Скачать и проверить wheel релиза до переключения службы
+  ansible.builtin.get_url:
+    url: "https://github.com/{{ release_repository }}/releases/download/v{{ app_version }}/{{ wheel_name }}"
+    dest: "{{ app_root }}/packages/{{ wheel_name }}"
+    checksum: "{{ release_checksum }}"
+    owner: deploy
+    group: deploy
+    mode: "0644"
+    timeout: 15
+  register: release_wheel
+  when: use_release | bool
 
 - name: Проверить установленную версию
   ansible.builtin.command:
@@ -25,7 +38,9 @@
     virtualenv_command: /usr/bin/python3 -m venv
     state: "{{ 'forcereinstall' if installed_orders.rc == 0 else 'present' }}"
   become_user: deploy
-  when: orders_wheel.changed or installed_orders.rc != 0 or installed_orders.stdout != app_version
+  when: >-
+    (local_wheel.changed | default(false)) or (release_wheel.changed | default(false))
+    or installed_orders.rc != 0 or installed_orders.stdout != app_version
   notify: Restart orders
 
 - name: Настроить локальный файл окружения
@@ -43,6 +58,14 @@
     chdir: "{{ app_root }}"
   become_user: deploy
   changed_when: false
+  when: migrate_schema | bool
+
+- name: Переключить активное окружение
+  ansible.builtin.file:
+    src: "{{ app_release_dir }}"
+    dest: "{{ app_root }}/current"
+    state: link
+  notify: Restart orders
 
 - name: Настроить управление службой
   ansible.builtin.template:
@@ -72,6 +95,9 @@
     status_code: 200
     timeout: 3
   register: orders_health
-  until: orders_health.status == 200 and orders_health.json.status | default('') == 'ok'
+  until: >-
+    orders_health.status == 200
+    and (orders_health.json.status | default('')) == 'ok'
+    and (orders_health.json.version | default('')) == app_version
   retries: 10
   delay: 2

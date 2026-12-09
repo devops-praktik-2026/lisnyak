@@ -16,3 +16,5 @@
   loop:
     - "{{ app_root }}"
     - "{{ app_root }}/packages"
+    - "{{ app_root }}/versions"
+    - "{{ app_release_dir }}"
