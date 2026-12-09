@@ -39,3 +39,15 @@ def test_get_existing_and_missing_order(client):
     missing = client.get("/orders/9999")
     assert missing.status_code == 404
     assert "9999" in missing.json()["detail"]
+
+
+def test_list_orders_filters_and_limits(client):
+    first = create(client, account_id=1).json()
+    create(client, account_id=2)
+    third = create(client, account_id=1).json()
+    assert client.get("/orders", params={"account_id": 1}).json() == [first, third]
+    assert client.get("/orders", params={"account_id": 1, "limit": 1}).json() == [first]
+    empty = client.get("/orders", params={"account_id": 9999})
+    assert empty.status_code == 200
+    assert empty.json() == []
+    assert client.get("/orders", params={"account_id": 1, "limit": 0}).status_code == 422
