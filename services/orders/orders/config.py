@@ -5,6 +5,7 @@
 Именно поэтому его нельзя записывать прямо в код.
 """
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +19,7 @@ class Settings(BaseSettings):
     accounts_url: str = "http://localhost:8001"
 
     # Сколько секунд ждать ответа от сервиса клиентов, прежде чем сдаться.
-    accounts_timeout_seconds: float = 2.0
+    accounts_timeout_seconds: float = Field(default=2.0, gt=0, le=3)
 
 
 settings = Settings()

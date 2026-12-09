@@ -95,7 +95,7 @@ jobs:
 
   publish:
     name: Публикация образа
-    needs: [lint, tests, docker, secrets-scan]
+    needs: [lint, tests, docker, secrets-scan, integration]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -117,3 +117,30 @@ jobs:
             --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             services/orders
           docker push "$image"
+
+  integration:
+    name: Интеграция сервисов
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Подготовить одноразовый пароль базы
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "PRAKTIKUM_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Поднять сервисы и проверить API
+        run: |
+          docker compose up --build --wait
+          python3 scripts/check_services.py
+          docker compose stop accounts
+          python3 scripts/check_services.py --expect-unavailable
+
+      - name: Сохранить сведения при сбое
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Удалить стенд
+        if: always()
+        run: docker compose down -v
