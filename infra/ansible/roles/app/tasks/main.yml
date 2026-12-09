@@ -58,7 +58,7 @@
     chdir: "{{ app_root }}"
   become_user: deploy
   changed_when: false
-  when: migrate_schema | bool
+  when: migrate_schema | default(true) | bool
 
 - name: Переключить активное окружение
   ansible.builtin.file:
