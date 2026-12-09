@@ -92,3 +92,28 @@ jobs:
 
       - name: Проверить историю на секреты
         run: '"$RUNNER_TEMP/gitleaks" git . --redact'
+
+  publish:
+    name: Публикация образа
+    needs: [lint, tests, docker, secrets-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Собрать и опубликовать образ
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/orders:${GITHUB_SHA}"
+          docker build --tag "$image" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            services/orders
+          docker push "$image"
