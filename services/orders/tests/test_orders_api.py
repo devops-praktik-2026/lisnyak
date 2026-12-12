@@ -51,3 +51,10 @@ def test_list_orders_filters_and_limits(client):
     assert empty.status_code == 200
     assert empty.json() == []
     assert client.get("/orders", params={"account_id": 1, "limit": 0}).status_code == 422
+
+
+def test_create_order_with_delivery_note(client):
+    order = {"account_id": 1, "item": "Кофемолка", "quantity": 2, "delivery_note": "После 18:00"}
+    response = client.post("/orders", json=order)
+    assert response.status_code == 201
+    assert response.json()["delivery_note"] == order["delivery_note"]

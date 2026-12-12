@@ -7,8 +7,8 @@
     app_root: /opt/orders
     app_release_dir: "{{ app_root }}/versions/{{ app_version }}"
     app_venv: "{{ app_release_dir }}/venv"
+    cached_release: "{{ use_cached_artifact | default(false) | bool }}"
     use_release: "{{ release_repository is defined }}"
-    migrate_schema: true
     wheel_name: "orders-{{ app_version }}-py3-none-any.whl"
     wheel_src: "{{ wheel_path | default(playbook_dir ~ '/../../dist/' ~ wheel_name) }}"
     accounts_url: http://host.docker.internal:8001
@@ -24,6 +24,21 @@
           - release_checksum is defined
           - release_checksum is match('^sha256:[a-f0-9]{64}$')
       when: use_release | bool
+    - name: Вычислить SHA256 локального wheel
+      ansible.builtin.stat:
+        path: "{{ wheel_src }}"
+        checksum_algorithm: sha256
+      register: local_wheel_checksum
+      delegate_to: localhost
+      become: false
+      run_once: true
+      when: not (cached_release | bool) and not (use_release | bool) and release_checksum is defined
+
+    - name: Сверить SHA256 локального wheel
+      ansible.builtin.assert:
+        that: "('sha256:' ~ (local_wheel_checksum.stat.checksum | default(''))) == release_checksum"
+        fail_msg: Контрольная сумма локального wheel не совпадает
+      when: not (cached_release | bool) and not (use_release | bool) and release_checksum is defined
   roles:
     - base
     - app

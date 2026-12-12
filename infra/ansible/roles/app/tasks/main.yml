@@ -7,7 +7,7 @@
     group: deploy
     mode: "0644"
   register: local_wheel
-  when: not (use_release | bool)
+  when: not (cached_release | bool) and not (use_release | bool)
 
 - name: Скачать и проверить wheel релиза до переключения службы
   ansible.builtin.get_url:
@@ -19,7 +19,7 @@
     mode: "0644"
     timeout: 15
   register: release_wheel
-  when: use_release | bool
+  when: not (cached_release | bool) and (use_release | bool)
 
 - name: Проверить установленную версию
   ansible.builtin.command:
@@ -31,6 +31,12 @@
   changed_when: false
   failed_when: false
 
+- name: Убедиться, что версия для возврата сохранена на сервере
+  ansible.builtin.assert:
+    that: installed_orders.rc == 0 and installed_orders.stdout == app_version
+    fail_msg: Выбранная версия ещё не была установлена на сервере
+  when: cached_release | bool
+
 - name: Установить wheel в отдельное окружение
   ansible.builtin.pip:
     name: "{{ app_root }}/packages/{{ wheel_name }}"
@@ -39,8 +45,10 @@
     state: "{{ 'forcereinstall' if installed_orders.rc == 0 else 'present' }}"
   become_user: deploy
   when: >-
-    (local_wheel.changed | default(false)) or (release_wheel.changed | default(false))
-    or installed_orders.rc != 0 or installed_orders.stdout != app_version
+    not (cached_release | bool) and (
+      (local_wheel.changed | default(false)) or (release_wheel.changed | default(false))
+      or installed_orders.rc != 0 or installed_orders.stdout != app_version
+    )
   notify: Restart orders
 
 - name: Настроить локальный файл окружения
@@ -58,7 +66,7 @@
     chdir: "{{ app_root }}"
   become_user: deploy
   changed_when: false
-  when: migrate_schema | bool
+  when: migrate_schema | default(true) | bool
 
 - name: Переключить активное окружение
   ansible.builtin.file:
