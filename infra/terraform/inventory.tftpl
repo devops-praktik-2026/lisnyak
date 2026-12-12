@@ -1,0 +1,8 @@
+[app]
+%{ for server in servers ~}
+${server.name} ansible_host=${ansible_host} ansible_port=${server.port}
+%{ endfor ~}
+
+[app:vars]
+ansible_user=deploy
+ansible_python_interpreter=/usr/bin/python3

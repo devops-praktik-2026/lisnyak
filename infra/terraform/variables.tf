@@ -40,7 +40,6 @@ variable "db_user" {
 variable "db_password" {
   description = "Пароль базы данных (учебный, только для стенда)"
   type        = string
-  default     = "praktikum"
   sensitive   = true
 }
 
@@ -54,4 +53,10 @@ variable "db_port" {
   description = "Порт, на котором база данных видна на вашей машине"
   type        = number
   default     = 5432
+}
+
+variable "ansible_host" {
+  description = "Адрес Docker-хоста, доступный контроллеру Ansible"
+  type        = string
+  default     = "127.0.0.1"
 }
