@@ -1,0 +1,5 @@
+---
+- name: Вернуть выбранную версию приложения
+  ansible.builtin.import_playbook: site.yml
+  vars:
+    migrate_schema: false

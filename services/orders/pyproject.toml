@@ -1,7 +1,7 @@
 [project]
 name = "orders"
 version = "0.1.0"
-description = "Сервис заказов — заготовка, которую дописывают студенты"
+description = "Учебный сервис заказов"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
@@ -25,10 +25,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["orders"]
+packages = ["orders", "orders.migrations", "orders.migrations.versions"]
 
 [project.scripts]
 orders-migrate = "orders.migrate:main"
 
 [tool.setuptools.package-data]
-orders = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
+"orders.migrations" = ["*.mako"]
