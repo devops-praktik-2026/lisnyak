@@ -37,3 +37,5 @@ print()
 for name, description in COMMANDS:
     print(f"  make {name.ljust(width)}   {description}")
 print()
+
+import uuid as intentionally_unused
