@@ -29,3 +29,13 @@ def test_invalid_payload_returns_422(client, data):
     response = client.post("/orders", json=data)
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "quantity"]
+
+
+def test_get_existing_and_missing_order(client):
+    order = create(client).json()
+    response = client.get(f"/orders/{order['id']}")
+    assert response.status_code == 200
+    assert response.json() == order
+    missing = client.get("/orders/9999")
+    assert missing.status_code == 404
+    assert "9999" in missing.json()["detail"]
