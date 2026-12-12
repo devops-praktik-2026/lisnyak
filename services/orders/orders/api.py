@@ -1,10 +1,12 @@
 """Создание и чтение заказов."""
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import PositiveInt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from orders.accounts_client import get_accounts_client, require_account
 from orders.db import get_session
 from orders.models import Order
 from orders.schemas import OrderCreate, OrderRead
@@ -13,7 +15,12 @@ router = APIRouter(prefix="/orders", tags=["Заказы"])
 
 
 @router.post("", response_model=OrderRead, status_code=status.HTTP_201_CREATED)
-def create_order(payload: OrderCreate, session: Session = Depends(get_session)) -> Order:
+def create_order(
+    payload: OrderCreate,
+    session: Session = Depends(get_session),
+    accounts: httpx.Client = Depends(get_accounts_client),
+) -> Order:
+    require_account(accounts, payload.account_id)
     order = Order(**payload.model_dump())
     session.add(order)
     session.commit()
