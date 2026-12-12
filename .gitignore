@@ -35,3 +35,8 @@ id_rsa*
 .idea/
 .vscode/
 .DS_Store
+
+# Экземпляр локального стенда и сгенерированный inventory
+*.tfvars
+*.tfvars.json
+infra/ansible/inventory.ini

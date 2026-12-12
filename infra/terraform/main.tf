@@ -13,7 +13,7 @@
 # Вместо tofu можно писать terraform — язык описания одинаковый.
 
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.10"
 
   required_providers {
     docker = {
@@ -21,24 +21,6 @@ terraform {
       version = "~> 3.0"
     }
   }
-
-  # ЗАДАНИЕ: включите хранение файла состояния отдельно
-  # от вашей машины. Пока этот блок закомментирован, состояние лежит
-  # рядом с описанием, и одновременная работа двоих ломает стенд —
-  # 
-  #
-  # backend "s3" {
-  #   bucket                      = "praktikum-state"
-  #   key                         = "stand/terraform.tfstate"
-  #   endpoints                   = { s3 = "http://localhost:9000" }
-  #   region                      = "ru-central1"
-  #   skip_credentials_validation = true
-  #   skip_region_validation      = true
-  #   skip_requesting_account_id  = true
-  #   skip_s3_checksum            = true
-  #   use_path_style              = true
-  #   use_lockfile                = true
-  # }
 }
 
 provider "docker" {}
@@ -84,6 +66,7 @@ resource "docker_container" "db" {
   }
 
   ports {
+    ip       = "127.0.0.1"
     internal = 5432
     external = var.db_port
   }
@@ -105,7 +88,7 @@ resource "docker_image" "server" {
   build {
     context = "${path.module}/../server-image"
     build_args = {
-      SSH_PUBLIC_KEY = trimspace(file(var.ssh_public_key_path))
+      SSH_PUBLIC_KEY = trimspace(file(pathexpand(var.ssh_public_key_path)))
     }
   }
 }
@@ -122,12 +105,14 @@ resource "docker_container" "server" {
 
   # Каждому серверу свой порт для входа: 2201, 2202, …
   ports {
+    ip       = "127.0.0.1"
     internal = 22
     external = var.ssh_base_port + count.index
   }
 
   # Порт приложения: 8101, 8102, …
   ports {
+    ip       = "127.0.0.1"
     internal = 8000
     external = var.app_base_port + count.index
   }
