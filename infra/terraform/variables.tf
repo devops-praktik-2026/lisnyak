@@ -54,3 +54,9 @@ variable "db_port" {
   type        = number
   default     = 5432
 }
+
+variable "ansible_host" {
+  description = "Адрес Docker-хоста, доступный контроллеру Ansible"
+  type        = string
+  default     = "127.0.0.1"
+}

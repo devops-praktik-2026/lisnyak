@@ -1,0 +1,41 @@
+name: lisnyak-state
+
+services:
+  minio:
+    image: lisnyak-minio:2025-09-07
+    platform: linux/amd64
+    build: .
+    command: minio server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY}
+    ports:
+      - "127.0.0.1:9900:9000"
+      - "127.0.0.1:9901:9001"
+    volumes:
+      - state-data:/data
+
+  init:
+    image: lisnyak-minio:2025-09-07
+    platform: linux/amd64
+    profiles: [init]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        for attempt in 1 2 3 4 5 6 7 8 9 10; do
+          if mc alias set state http://minio:9000 "$$AWS_ACCESS_KEY_ID" "$$AWS_SECRET_ACCESS_KEY" --path on >/dev/null 2>&1; then
+            mc mb --ignore-existing state/praktikum-state
+            mc version enable state/praktikum-state
+            exit 0
+          fi
+          sleep 1
+        done
+        echo 'MinIO did not become ready' >&2
+        exit 1
+
+volumes:
+  state-data:

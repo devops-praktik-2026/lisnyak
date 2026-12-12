@@ -21,16 +21,13 @@ output "servers" {
     }
   ]
 }
-
-# ЗАДАНИЕ: добавьте вывод, из которого получается готовый
-# список серверов для сценария настройки. Проверить можно так:
-#
-#     tofu output -raw ansible_inventory > ../ansible/inventory.ini
-#     ansible-playbook -i ../ansible/inventory.ini ../ansible/site.yml
-#
-# output "ansible_inventory" {
-#   value = <<-EOT
-#     [app]
-#     ...
-#   EOT
-# }
+output "ansible_inventory" {
+  description = "Готовый inventory для Ansible"
+  value = templatefile("${path.module}/inventory.tftpl", {
+    servers = [for index, container in docker_container.server : {
+      name = container.name
+      port = var.ssh_base_port + index
+    }]
+    ansible_host = var.ansible_host
+  })
+}
