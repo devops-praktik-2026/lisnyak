@@ -1,0 +1,12 @@
+---
+- name: Перечитать настройки Supervisor
+  ansible.builtin.command: supervisorctl reread
+  listen: Restart orders
+
+- name: Загрузить настройки Supervisor
+  ansible.builtin.command: supervisorctl update
+  listen: Restart orders
+
+- name: Перезапустить orders
+  ansible.builtin.command: supervisorctl restart orders
+  listen: Restart orders
